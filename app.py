@@ -14,6 +14,13 @@ MODES = {
     "Trò chuyện tự do": "Bạn là trợ lý thân thiện, giải thích dễ hiểu bằng tiếng Việt.",
 }
 
+AGENT_NOTE = (
+    "\nBạn là một AI agent có công cụ: them_viec (thêm việc), xem_viec (xem danh sách việc), "
+    "danh_dau_xong (đánh dấu một việc đã xong theo id), bat_pomodoro (bật đồng hồ tập trung hoặc nghỉ). "
+    "Chỉ dùng công cụ khi người dùng yêu cầu hoặc đồng ý. Muốn đánh dấu xong thì gọi xem_viec trước để biết id. "
+    "Sau khi dùng công cụ, nói ngắn gọn bạn đã làm gì."
+)
+
 @st.cache_resource
 def get_client():
     return genai.Client()
@@ -51,8 +58,8 @@ def load_todos():
     except Exception:
         return [], False
 
-def _toggle(tid):
-    val = st.session_state.get(f"td{tid}", False)
+def _toggle(tid, key):
+    val = st.session_state.get(key, False)
     for t in st.session_state.todos:
         if t["id"] == tid:
             t["done"] = val
@@ -89,12 +96,53 @@ def pomodoro():
         if st.session_state.get("pomo_done"):
             st.success(f"Hết giờ: {st.session_state.pomo_done}! 🎉")
         c1, c2 = st.columns(2)
-        if c1.button("▶ Học 25'", key="pomo_work", use_container_width=True):
+        if c1.button("Học 25 phút", key="pomo_work", use_container_width=True):
             _start_pomo(25, "Tập trung")
             st.rerun()
-        if c2.button("☕ Nghỉ 5'", key="pomo_break", use_container_width=True):
+        if c2.button("Nghỉ 5 phút", key="pomo_break", use_container_width=True):
             _start_pomo(5, "Nghỉ ngơi")
             st.rerun()
+
+# ---------- Công cụ cho AI agent ----------
+def them_viec(noi_dung: str) -> dict:
+    """Thêm một việc mới vào danh sách việc cần làm của người dùng."""
+    noi_dung = (noi_dung or "").strip()
+    if not noi_dung:
+        return {"ket_qua": "Nội dung trống, không thêm."}
+    kq = db.table("todos").insert({"user_id": uid, "text": noi_dung}).execute()
+    st.session_state.todos.append({"id": kq.data[0]["id"], "text": noi_dung, "done": False})
+    st.session_state.actions.append(f"đã thêm việc “{noi_dung}”")
+    return {"ket_qua": "Đã thêm", "id": kq.data[0]["id"]}
+
+def xem_viec() -> dict:
+    """Xem toàn bộ danh sách việc cần làm, gồm id, nội dung và trạng thái đã xong hay chưa."""
+    return {"viec": [{"id": t["id"], "noi_dung": t["text"], "da_xong": t["done"]}
+                     for t in st.session_state.todos]}
+
+def danh_dau_xong(id_viec: int) -> dict:
+    """Đánh dấu một việc là đã hoàn thành, theo id lấy từ xem_viec."""
+    for t in st.session_state.todos:
+        if t["id"] == id_viec:
+            t["done"] = True
+            db.table("todos").update({"done": True}).eq("id", id_viec).eq("user_id", uid).execute()
+            st.session_state.actions.append(f"đã đánh dấu xong “{t['text']}”")
+            return {"ket_qua": "Đã đánh dấu xong"}
+    return {"ket_qua": "Không tìm thấy việc có id này"}
+
+def bat_pomodoro(phut: int, loai: str) -> dict:
+    """Bật đồng hồ đếm ngược. phut là số phút từ 1 đến 120. loai là 'tap trung' hoặc 'nghi'."""
+    phut = max(1, min(int(phut), 120))
+    nhan = "Nghỉ ngơi" if "nghi" in (loai or "").lower() or "nghỉ" in (loai or "").lower() else "Tập trung"
+    _start_pomo(phut, nhan)
+    st.session_state.actions.append(f"đã bật đồng hồ {phut} phút ({nhan.lower()})")
+    return {"ket_qua": f"Đã bật {phut} phút"}
+
+TOOLS = [them_viec, xem_viec, danh_dau_xong, bat_pomodoro]
+
+def go_chu(text):
+    for w in text.split(" "):
+        yield w + " "
+        time.sleep(0.02)
 
 @st.dialog("📖 Hướng dẫn sử dụng", width="large")
 def guide():
@@ -105,50 +153,57 @@ def guide():
 #### 1. Bắt đầu nhanh
 - Gõ câu hỏi vào thanh chat ở cuối trang, rồi nhấn Enter.
 - Câu trả lời hiện dần từng chữ ngay bên dưới.
-- Bạn có thể hỏi tiếp, trợ lý nhớ nội dung cuộc trò chuyện hiện tại.
+- Trợ lý nhớ nội dung cuộc trò chuyện hiện tại.
 
-#### 2. Chọn chế độ
+#### 2. Trợ lý tự làm việc (AI agent)
+Trợ lý có thể tự thao tác thay bạn, bạn chỉ cần nói:
+- "Thêm việc làm bài tập toán vào danh sách."
+- "Xem tôi còn việc gì chưa xong."
+- "Đánh dấu việc làm bài tập toán là xong."
+- "Lên kế hoạch ôn thi, thêm các việc vào danh sách rồi bật đồng hồ 25 phút."
+
+Mỗi khi tự thao tác, trợ lý ghi một dòng 🛠 cuối câu trả lời để bạn biết nó đã làm gì.
+
+#### 3. Chọn chế độ
 Mở **Cài đặt** trong menu bên trái, mục **Chế độ**:
-- **Quản lý thời gian**: lập thời gian biểu, sắp xếp ưu tiên, chia nhỏ việc lớn. Trợ lý sẽ thấy danh sách việc cần làm của bạn.
+- **Quản lý thời gian**: lập thời gian biểu, sắp xếp ưu tiên, chia nhỏ việc lớn.
 - **Viết bài phát biểu**: lên dàn ý, viết mở bài, kết bài, chỉnh giọng văn.
 - **Giải bài tập**: giải từng bước, có giải thích lý do.
 - **Trò chuyện tự do**: hỏi bất cứ điều gì.
 
-#### 3. Gửi ảnh
+#### 4. Gửi ảnh
 - Bấm biểu tượng đính kèm ở thanh chat, chọn ảnh từ máy.
-- Trên điện thoại, bạn có thể chọn chụp ảnh mới bằng camera.
+- Trên điện thoại, bạn có thể chụp ảnh mới bằng camera.
 - Hợp nhất với chế độ **Giải bài tập**: chụp rõ đề, đủ sáng, không bị cắt chữ.
 
-#### 4. Gửi giọng nói
+#### 5. Gửi giọng nói
 - Bấm biểu tượng micro ở thanh chat, nói, rồi dừng ghi âm và gửi.
 - Lần đầu, trình duyệt sẽ hỏi quyền dùng micro, bạn chọn **Cho phép**.
 
-#### 5. Việc cần làm
+#### 6. Việc cần làm
 - Mở mục **✅ Việc cần làm** trong menu, gõ việc mới rồi bấm **Thêm**.
 - Tick vào ô vuông khi làm xong, bấm 🗑 để xóa.
-- Danh sách được lưu theo đường link của bạn.
 
-#### 6. Đồng hồ Pomodoro
-- Mở mục **🍅 Pomodoro**, bấm **Học 25'** để tập trung 25 phút, rồi **Nghỉ 5'** để nghỉ ngắn.
-- Giữ trang này mở để đồng hồ chạy và báo khi hết giờ.
+#### 7. Đồng hồ Pomodoro
+- Mở mục **⏱️ Pomodoro**, bấm **Học 25 phút** để tập trung, **Nghỉ 5 phút** để nghỉ ngắn.
+- Giữ trang mở để đồng hồ chạy và báo khi hết giờ.
 
-#### 7. Quản lý cuộc trò chuyện
+#### 8. Quản lý cuộc trò chuyện
 - Bấm **➕ Cuộc trò chuyện mới** để bắt đầu chủ đề khác.
-- Mục **Lịch sử** liệt kê các cuộc trò chuyện, bấm vào để mở lại.
-- Bấm 🗑 để xóa một cuộc trò chuyện.
+- Mục **Lịch sử** liệt kê các cuộc trò chuyện, bấm vào để mở lại, bấm 🗑 để xóa.
 
-#### 8. Cài đặt khác
+#### 9. Cài đặt khác
 - **Chế độ tối**: đổi giao diện sáng và tối.
-- **Độ sáng tạo**: kéo thấp để câu trả lời chắc chắn, kéo cao để ý tưởng phong phú hơn.
+- **Độ sáng tạo**: kéo thấp để trả lời chắc chắn, kéo cao để ý tưởng phong phú hơn.
 
-#### 9. Lưu lịch sử
-Lịch sử và việc cần làm gắn với **đường link bạn đang mở**. Hãy lưu đúng đường link đó để xem lại sau. Ai có link này cũng xem được dữ liệu, nên đừng chia sẻ nó.
+#### 10. Lưu lịch sử
+Lịch sử và việc cần làm gắn với **đường link bạn đang mở**. Hãy lưu đúng đường link đó. Ai có link này cũng xem được dữ liệu, nên đừng chia sẻ nó.
 
-#### 10. Lưu ý
-- AI có thể trả lời sai. Hãy kiểm tra lại, nhất là bài tập và số liệu quan trọng.
-- Không nhập mật khẩu, số thẻ hay thông tin cá nhân nhạy cảm.
+#### 11. Lưu ý
+- AI có thể trả lời sai, hãy kiểm tra lại bài tập và số liệu quan trọng.
+- Không nhập mật khẩu, số thẻ hay thông tin nhạy cảm.
 - Ảnh và giọng nói không được lưu, chỉ lưu phần chữ.
-- Muốn xem lại hướng dẫn này, bấm **📖 Hướng dẫn sử dụng** trong menu bên trái.
+- Xem lại hướng dẫn bằng nút **📖 Hướng dẫn sử dụng** trong menu bên trái.
 """)
 
 if "convs" not in st.session_state:
@@ -159,6 +214,8 @@ if "convs" not in st.session_state:
 
 if "todos" not in st.session_state:
     st.session_state.todos, st.session_state.todos_ok = load_todos()
+
+st.session_state.actions = []
 
 with st.sidebar:
     st.markdown("### ✨ Trợ lý")
@@ -201,11 +258,12 @@ with st.sidebar:
                 st.caption("Chưa có việc nào.")
             for t in st.session_state.todos:
                 a, b = st.columns([6, 1])
+                key = f"td{t['id']}_{int(t['done'])}"
                 nhan = f"~~{t['text']}~~" if t["done"] else t["text"]
-                a.checkbox(nhan, value=t["done"], key=f"td{t['id']}", on_change=_toggle, args=(t["id"],))
+                a.checkbox(nhan, value=t["done"], key=key, on_change=_toggle, args=(t["id"], key))
                 b.button("🗑", key=f"tdd{t['id']}", on_click=_delete, args=(t["id"],))
 
-    with st.expander("🍅 Pomodoro"):
+    with st.expander("⏱️ Pomodoro"):
         chay = "1s" if st.session_state.get("pomo_end") else None
         st.fragment(run_every=chay)(pomodoro)()
 
@@ -255,14 +313,30 @@ h1 {text-align: center; font-weight: 700; letter-spacing: -0.5px;
 [data-testid="stSidebar"] *, [data-testid="stWidgetLabel"] * {color: var(--text) !important;}
 [data-testid="stSidebar"] svg {fill: var(--text) !important;}
 [data-testid="stCaptionContainer"] * {color: var(--muted) !important;}
-[data-testid="stExpander"] {border: 1px solid var(--border) !important; border-radius: 12px; background: transparent !important;}
+
+/* Mục xổ xuống: Việc cần làm, Pomodoro */
+[data-testid="stExpander"], [data-testid="stExpander"] details {
+  background: var(--card) !important; border: 1px solid var(--border) !important; border-radius: 12px !important;
+}
+[data-testid="stExpander"] summary {background: transparent !important; color: var(--text) !important; border-radius: 12px;}
+[data-testid="stExpander"] summary:hover {background: var(--hover) !important;}
+[data-testid="stExpander"] summary * {color: var(--text) !important;}
+[data-testid="stExpanderDetails"] {background: transparent !important;}
 [data-testid="stForm"] {border: none !important; padding: 0 !important; background: transparent !important;}
 [data-testid="stProgress"] div[role="progressbar"] > div {background: linear-gradient(90deg, var(--accent), var(--accent2)) !important;}
+[data-testid="stAlert"] * {color: var(--text) !important;}
 
 /* Ô nhập chữ */
-[data-baseweb="input"], [data-baseweb="input"] > div {background: var(--input) !important; border-color: var(--border) !important; border-radius: 12px;}
-[data-baseweb="input"] input {color: var(--text) !important; -webkit-text-fill-color: var(--text) !important; background: transparent !important;}
-[data-baseweb="input"] input::placeholder {color: var(--muted) !important; -webkit-text-fill-color: var(--muted) !important; opacity: 1;}
+[data-testid="stTextInput"] div[data-baseweb="base-input"], [data-baseweb="input"], [data-baseweb="input"] > div {
+  background: var(--input) !important; border-color: var(--border) !important; border-radius: 12px;
+}
+[data-testid="stTextInput"] input, [data-baseweb="input"] input {
+  background: transparent !important; color: var(--text) !important;
+  -webkit-text-fill-color: var(--text) !important; caret-color: var(--text) !important;
+}
+[data-testid="stTextInput"] input::placeholder, [data-baseweb="input"] input::placeholder {
+  color: var(--muted) !important; -webkit-text-fill-color: var(--muted) !important; opacity: 1;
+}
 
 /* Tin nhắn */
 @keyframes fadeUp {from {opacity: 0; transform: translateY(12px);} to {opacity: 1; transform: translateY(0);}}
@@ -349,7 +423,7 @@ if not st.session_state.get("guide_seen"):
     guide()
 
 st.title(mode)
-st.markdown('<p class="sub">Hỏi bằng chữ, ảnh hoặc giọng nói</p>', unsafe_allow_html=True)
+st.markdown('<p class="sub">Hỏi bằng chữ, ảnh hoặc giọng nói. Trợ lý có thể tự thêm việc và bật đồng hồ giúp bạn.</p>', unsafe_allow_html=True)
 
 cur = st.session_state.current
 conv = st.session_state.convs[cur]
@@ -359,14 +433,6 @@ for m in conv["messages"]:
 
 nhap = st.chat_input("Nhập tin nhắn, đính kèm ảnh hoặc ghi âm...", accept_file=True,
                      file_type=["png", "jpg", "jpeg"], accept_audio=True)
-
-def stream_text(contents, system, temp):
-    for chunk in get_client().models.generate_content_stream(
-        model="gemini-2.5-flash", contents=contents,
-        config=types.GenerateContentConfig(system_instruction=system, temperature=temp),
-    ):
-        if chunk.text:
-            yield chunk.text
 
 if nhap:
     van_ban = getattr(nhap, "text", "") or ""
@@ -400,16 +466,22 @@ if nhap:
                               parts=[types.Part(text=m["content"])]) for m in conv["messages"]]
     contents.append(types.Content(role="user", parts=parts))
 
-    he_thong = MODES[mode]
-    if mode == "Quản lý thời gian":
-        con_lai = [t["text"] for t in st.session_state.todos if not t["done"]]
-        if con_lai:
-            he_thong += "\nViệc cần làm hiện tại của người dùng: " + "; ".join(con_lai) + "."
-
     tra_loi = None
     with st.chat_message("assistant"):
         try:
-            tra_loi = st.write_stream(stream_text(contents, he_thong, nhiet_do))
+            with st.spinner("Đang suy nghĩ..."):
+                res = get_client().models.generate_content(
+                    model="gemini-2.5-flash", contents=contents,
+                    config=types.GenerateContentConfig(
+                        system_instruction=MODES[mode] + AGENT_NOTE,
+                        temperature=nhiet_do,
+                        tools=TOOLS,
+                    ),
+                )
+            tra_loi = res.text or "Mình đã làm xong."
+            st.write_stream(go_chu(tra_loi))
+            if st.session_state.actions:
+                tra_loi += "\n\n🛠 *Trợ lý " + "; ".join(st.session_state.actions) + ".*"
         except Exception:
             st.error("Có lỗi khi gọi AI. Bạn thử gửi lại sau ít giây nhé.")
 
