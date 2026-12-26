@@ -72,8 +72,7 @@ with st.sidebar:
     toi = st.toggle("🌙 Chế độ tối", value=(st.query_params.get("theme", "dark") == "dark"))
     st.query_params["theme"] = "dark" if toi else "light"
     mode = st.selectbox("Chế độ", list(MODES.keys()))
-    nhiet_do = st.slider("Độ sáng tạo", 0.0, 1.5, 0.7, 0.1)
-    st.caption("Mẹo: lưu đường link trang này để xem lại lịch sử.")
+    nhiet_do = st.slider("Độ sáng tạo", 0.0, 1.5, 0.7, 0.1) 
 
 if toi:
     THEME = """--bg1:#1e293b;--bg2:#0f172a;--bg3:#0b1020;--text:#e5e7eb;--muted:#94a3b8;
