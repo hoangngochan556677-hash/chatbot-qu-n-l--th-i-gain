@@ -127,43 +127,100 @@ with st.sidebar:
     st.caption("Mẹo: lưu đường link trang này để xem lại lịch sử.")
 
 if toi:
-    THEME = """--bg1:#1e293b;--bg2:#0f172a;--bg3:#0b1020;--text:#e5e7eb;--muted:#94a3b8;
-    --card:rgba(255,255,255,0.05);--border:rgba(255,255,255,0.09);--side:#0b1220;--input:#111827;
-    --accent:#60a5fa;--accent2:#a78bfa;--hover:rgba(96,165,250,0.18);--shadow:0 8px 30px rgba(0,0,0,0.35);"""
+    THEME = """--bg1:#1e293b;--bg2:#0f172a;--bg3:#0b1020;--solid:#111827;--text:#f1f5f9;--muted:#94a3b8;
+    --card:rgba(255,255,255,0.06);--border:rgba(255,255,255,0.12);--side:#0b1220;--input:#1f2937;
+    --accent:#60a5fa;--accent2:#a78bfa;--hover:rgba(96,165,250,0.22);--shadow:0 8px 30px rgba(0,0,0,0.35);
+    color-scheme:dark;"""
 else:
-    THEME = """--bg1:#e0e7ff;--bg2:#f1f5f9;--bg3:#f8fafc;--text:#0f172a;--muted:#64748b;
-    --card:#ffffff;--border:rgba(15,23,42,0.08);--side:#ffffff;--input:#ffffff;
-    --accent:#2563eb;--accent2:#7c3aed;--hover:rgba(37,99,235,0.10);--shadow:0 8px 30px rgba(15,23,42,0.08);"""
+    THEME = """--bg1:#e0e7ff;--bg2:#f1f5f9;--bg3:#f8fafc;--solid:#ffffff;--text:#0f172a;--muted:#475569;
+    --card:#ffffff;--border:rgba(15,23,42,0.12);--side:#ffffff;--input:#ffffff;
+    --accent:#2563eb;--accent2:#7c3aed;--hover:rgba(37,99,235,0.12);--shadow:0 8px 30px rgba(15,23,42,0.08);
+    color-scheme:light;"""
 
 CSS = """
 <style>
 :root {THEME}
 #MainMenu, footer {visibility: hidden;}
-* {transition: background-color .35s ease, color .35s ease, border-color .35s ease, box-shadow .35s ease, transform .25s ease;}
 html {scroll-behavior: smooth;}
-.stApp {background: radial-gradient(1200px 600px at 20% -10%, var(--bg1) 0%, var(--bg2) 45%, var(--bg3) 100%); color: var(--text);}
-[data-testid="stHeader"] {background: transparent;}
-.block-container {max-width: 760px; padding: 2rem 1rem 6rem 1rem;}
+
+.stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
+  background: radial-gradient(1200px 600px at 20% -10%, var(--bg1) 0%, var(--bg2) 45%, var(--bg3) 100%) !important;
+  color: var(--text) !important;
+  transition: background .4s ease, color .4s ease;
+}
+[data-testid="stHeader"] {background: transparent !important;}
+[data-testid="stHeader"] *, [data-testid="stExpandSidebarButton"] * {color: var(--text) !important; fill: var(--text) !important;}
+.block-container {max-width: 760px; padding: 2rem 1rem 7rem 1rem;}
+
 h1 {text-align: center; font-weight: 700; letter-spacing: -0.5px;
   background: linear-gradient(90deg, var(--accent), var(--accent2));
   -webkit-background-clip: text; -webkit-text-fill-color: transparent;}
-.sub {text-align: center; color: var(--muted); margin: -0.5rem 0 1.5rem 0;}
-p, li, label, span, .stMarkdown {color: var(--text);}
-[data-testid="stSidebar"] {background: var(--side); border-right: 1px solid var(--border);}
-[data-testid="stSidebar"] * {color: var(--text);}
+.sub {text-align: center; color: var(--muted) !important; margin: -0.5rem 0 1.5rem 0;}
+
+/* Menu bên trái */
+[data-testid="stSidebar"], [data-testid="stSidebarContent"] {
+  background: var(--side) !important; border-right: 1px solid var(--border);
+}
+[data-testid="stSidebar"] *, [data-testid="stWidgetLabel"] * {color: var(--text) !important;}
+[data-testid="stSidebar"] svg {fill: var(--text) !important;}
+[data-testid="stCaptionContainer"] * {color: var(--muted) !important;}
+
+/* Tin nhắn */
 @keyframes fadeUp {from {opacity: 0; transform: translateY(12px);} to {opacity: 1; transform: translateY(0);}}
-[data-testid="stChatMessage"] {background: var(--card); border: 1px solid var(--border); border-radius: 18px;
-  padding: 0.85rem 1.05rem; box-shadow: var(--shadow); animation: fadeUp .45s cubic-bezier(.2,.8,.2,1);}
-.stButton button {border-radius: 12px; border: 1px solid var(--border); background: var(--card); color: var(--text);}
-.stButton button:hover {background: var(--hover); border-color: var(--accent); transform: translateY(-2px);}
+[data-testid="stChatMessage"] {
+  background: var(--card) !important; border: 1px solid var(--border); border-radius: 18px;
+  padding: 0.85rem 1.05rem; box-shadow: var(--shadow);
+  animation: fadeUp .45s cubic-bezier(.2,.8,.2,1);
+}
+[data-testid="stChatMessage"] * {color: var(--text) !important;}
+
+/* Nút */
+.stButton button {
+  border-radius: 12px; border: 1px solid var(--border) !important;
+  background: var(--card) !important; color: var(--text) !important;
+  transition: background .25s ease, border-color .25s ease, transform .25s ease;
+}
+.stButton button * {color: var(--text) !important;}
+.stButton button:hover {background: var(--hover) !important; border-color: var(--accent) !important; transform: translateY(-2px);}
 .stButton button:active {transform: scale(0.97);}
-[data-testid="stChatInput"] {border-radius: 20px; border: 1px solid var(--border); background: var(--input); box-shadow: var(--shadow);}
+
+/* Thanh chat dưới cùng */
+[data-testid="stBottom"], [data-testid="stBottom"] > div, [data-testid="stBottomBlockContainer"] {
+  background: var(--bg3) !important;
+}
+[data-testid="stChatInput"], [data-testid="stChatInput"] > div,
+[data-testid="stChatInput"] div[data-baseweb="textarea"], [data-testid="stChatInput"] div[data-baseweb="base-input"] {
+  background: var(--input) !important; border-color: var(--border) !important; border-radius: 20px;
+}
+[data-testid="stChatInput"] {border: 1px solid var(--border); box-shadow: var(--shadow); transition: box-shadow .3s ease, border-color .3s ease;}
 [data-testid="stChatInput"]:focus-within {border-color: var(--accent); box-shadow: 0 0 0 3px var(--hover);}
-[data-testid="stChatInput"] textarea {color: var(--text);}
-[data-baseweb="select"] > div {background: var(--card); border-color: var(--border); border-radius: 12px;}
-div[role="dialog"] {background: var(--bg3); color: var(--text); border-radius: 20px; animation: fadeUp .35s ease;}
+[data-testid="stChatInput"] textarea {background: transparent !important; color: var(--text) !important; -webkit-text-fill-color: var(--text) !important;}
+[data-testid="stChatInput"] textarea::placeholder {color: var(--muted) !important; -webkit-text-fill-color: var(--muted) !important; opacity: 1;}
+[data-testid="stChatInput"] button {background: transparent !important;}
+[data-testid="stChatInput"] button svg {fill: var(--muted) !important; color: var(--muted) !important;}
+
+/* Ô chọn chế độ và danh sách thả xuống */
+[data-baseweb="select"] > div {background: var(--input) !important; border-color: var(--border) !important; border-radius: 12px;}
+[data-baseweb="select"] * {color: var(--text) !important; -webkit-text-fill-color: var(--text) !important;}
+[data-baseweb="select"] svg {fill: var(--muted) !important;}
+[data-baseweb="popover"], [data-baseweb="popover"] > div, [data-baseweb="menu"], ul[role="listbox"] {
+  background: var(--solid) !important; border: 1px solid var(--border); border-radius: 12px;
+}
+[role="option"], [data-baseweb="menu"] li {background: var(--solid) !important; color: var(--text) !important;}
+[role="option"] *, [data-baseweb="menu"] li * {color: var(--text) !important;}
+[role="option"]:hover, [aria-selected="true"][role="option"] {background: var(--hover) !important;}
+
+/* Cửa sổ hướng dẫn */
+[data-testid="stDialog"] {background: rgba(0,0,0,0.55) !important;}
+[data-testid="stDialog"] div[role="dialog"] {
+  background: var(--solid) !important; color: var(--text) !important; opacity: 1 !important;
+  border-radius: 20px; border: 1px solid var(--border); animation: fadeUp .35s ease;
+}
+[data-testid="stDialog"] div[role="dialog"] * {color: var(--text) !important; opacity: 1 !important;}
+[data-testid="stDialog"] svg {fill: var(--text) !important;}
+
 @media (max-width: 640px) {
-  .block-container {padding: 1rem 0.6rem 6rem 0.6rem;}
+  .block-container {padding: 1rem 0.6rem 7rem 0.6rem;}
   h1 {font-size: 1.6rem;}
   .sub {font-size: 0.85rem;}
   [data-testid="stChatMessage"] {padding: 0.65rem 0.75rem; border-radius: 14px;}
