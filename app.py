@@ -174,6 +174,20 @@ h1 {text-align: center; font-weight: 700; letter-spacing: -0.5px;
 }
 [data-testid="stChatMessage"] * {color: var(--text) !important;}
 
+/* Khung code và biểu đồ chữ */
+[data-testid="stChatMessage"] pre, [data-testid="stCode"], [data-testid="stCode"] pre {
+  background: var(--hover) !important; border: 1px solid var(--border);
+  border-radius: 12px; overflow-x: auto;
+}
+[data-testid="stChatMessage"] pre *, [data-testid="stCode"] * {
+  background: transparent !important; color: var(--text) !important;
+  -webkit-text-fill-color: var(--text) !important;
+}
+[data-testid="stChatMessage"] :not(pre) > code {
+  background: var(--hover) !important; color: var(--text) !important;
+  padding: 0.15em 0.4em; border-radius: 6px;
+}
+
 /* Nút */
 .stButton button {
   border-radius: 12px; border: 1px solid var(--border) !important;
