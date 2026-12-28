@@ -9,20 +9,20 @@ st.set_page_config(page_title="Trợ lý thông minh", page_icon="✨", layout="
                    initial_sidebar_state="collapsed")
 
 MODES = {
-    "⏰ Thời gian": ("Quản lý thời gian", "Bạn là trợ lý quản lý thời gian. Giúp lập kế hoạch, sắp xếp ưu tiên, chia nhỏ công việc. Trả lời ngắn gọn, thực tế bằng tiếng Việt."),
-    "🎤 Phát biểu": ("Viết bài phát biểu", "Bạn là chuyên gia viết bài phát biểu. Giúp xây dựng dàn ý, mở bài, kết bài và luyện giọng điệu thuyết phục. Trả lời bằng tiếng Việt."),
-    "📚 Bài tập": ("Giải bài tập", "Bạn là gia sư. Nếu có ảnh, đọc đề trong ảnh trước. Giải từng bước, giải thích lý do mỗi bước, rồi nêu đáp án cuối. Trả lời bằng tiếng Việt."),
-    "💬 Tự do": ("Trò chuyện tự do", "Bạn là trợ lý thân thiện, giải thích dễ hiểu bằng tiếng Việt."),
+    "⏰ Quản lý thời gian": ("Quản lý thời gian", "Bạn là trợ lý quản lý thời gian. Giúp lập kế hoạch, sắp xếp ưu tiên, chia nhỏ công việc. Trả lời ngắn gọn, thực tế bằng tiếng Việt."),
+    "🎤 Viết bài phát biểu": ("Viết bài phát biểu", "Bạn là chuyên gia viết bài phát biểu. Giúp xây dựng dàn ý, mở bài, kết bài và luyện giọng điệu thuyết phục. Trả lời bằng tiếng Việt."),
+    "📚 Giải bài tập ": ("Giải bài tập", "Bạn là gia sư. Nếu có ảnh, đọc đề trong ảnh trước. Giải từng bước, giải thích lý do mỗi bước, rồi nêu đáp án cuối. Trả lời bằng tiếng Việt."),
+    "💬 Trò chuyện tự do ": ("Trò chuyện tự do", "Bạn là trợ lý thân thiện, giải thích dễ hiểu bằng tiếng Việt."),
 }
 
 SUGGEST = {
-    "⏰ Thời gian": ["Lập thời gian biểu học cho ngày mai", "Thêm việc ôn toán rồi bật đồng hồ 25 phút",
+    "⏰ Quản lý thời gian": ["Lập thời gian biểu học cho ngày mai", "Thêm việc ôn toán rồi bật đồng hồ 25 phút",
                      "Tôi hay trì hoãn, làm sao để tập trung?", "Xem tôi còn việc gì chưa xong"],
-    "🎤 Phát biểu": ["Viết mở bài thu hút cho bài thuyết trình", "Giúp tôi lập dàn ý bài phát biểu 3 phút",
+    "🎤 Viết bài phát biểu": ["Viết mở bài thu hút cho bài thuyết trình", "Giúp tôi lập dàn ý bài phát biểu 3 phút",
                      "Làm sao bớt run khi nói trước lớp?", "Viết lời kết ấn tượng"],
-    "📚 Bài tập": ["Giải phương trình x² - 5x + 6 = 0", "Giải thích định luật II Newton bằng ví dụ",
+    "📚 Giải bài tập ": ["Giải phương trình x² - 5x + 6 = 0", "Giải thích định luật II Newton bằng ví dụ",
                    "Cách làm bài nghị luận xã hội", "Chụp đề bài và gửi cho mình nhé"],
-    "💬 Tự do": ["Kể mình nghe một điều thú vị về hàng không", "Gợi ý cách học tiếng Anh hiệu quả",
+    "💬 Trò chuyện tự do ": ["Kể mình nghe một điều thú vị về hàng không", "Gợi ý cách học tiếng Anh hiệu quả",
                  "Giải thích AI agent là gì", "Máy bay bay lên được nhờ đâu?"],
 }
 
@@ -428,7 +428,6 @@ with st.container(key="toolbar"):
         st.markdown("**Cài đặt**")
         st.toggle("🌙 Chế độ tối", value=toi, key="toi", on_change=_set_theme)
         st.slider("Độ sáng tạo", 0.0, 1.5, 0.7, 0.1, key="temp")
-        st.caption("Lưu đường link trang này để xem lại lịch sử.")
 
     if r2[2].button("📖 Hướng dẫn", use_container_width=True):
         st.session_state.guide_seen = True
