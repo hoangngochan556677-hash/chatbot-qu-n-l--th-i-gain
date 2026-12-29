@@ -5,7 +5,7 @@ from google import genai
 from google.genai import types
 from supabase import create_client
 
-st.set_page_config(page_title="Trợ lý thông minh", page_icon="✨", layout="centered",
+st.set_page_config(page_title="Chatbot quản lí thời gian", page_icon="✨", layout="centered",
                    initial_sidebar_state="collapsed")
 
 MODES = {
@@ -176,7 +176,7 @@ Trợ lý AI giúp bạn **quản lý thời gian**, **viết bài phát biểu*
 - **📖 Hướng dẫn**: mở lại bảng này.
 
 #### 3. Chọn chế độ
-Dải nút ngay dưới tiêu đề: **Thời gian**, **Phát biểu**, **Bài tập**, **Tự do**. Bấm để đổi vai trò của trợ lý.
+Dải nút ngay dưới tiêu đề: **QUản lí thời gian**, **Viết bài phát biểu**, **Giải bài tập**, **Trò chuyện tự do**. Bấm để đổi vai trò của trợ lý.
 
 #### 4. Trợ lý tự làm việc (AI agent)
 Bạn chỉ cần nói, ví dụ:
@@ -368,7 +368,7 @@ st.markdown(CSS, unsafe_allow_html=True)
 
 # ---------- Đầu trang ----------
 st.markdown(
-    '<div class="hero"><span class="badge">✨ AI Agent · Gemini</span>'
+    '<div class="hero"><span class="badge">✨ AI Agent · Hỗ trợ học tập </span>'
     '<h1>Trợ lý thông minh</h1>'
     '<p>Lập kế hoạch, luyện nói và giải bài tập. Hỏi bằng chữ, ảnh hoặc giọng nói.</p></div>',
     unsafe_allow_html=True,
@@ -464,10 +464,8 @@ if not conv["messages"] and not pending:
                 if i + j < len(gy):
                     col.button(gy[i + j], key=f"gy{chon}{i + j}", use_container_width=True,
                                on_click=_suggest, args=(gy[i + j],))
-
-nhap = st.chat_input("Nhập tin nhắn, đính kèm ảnh hoặc ghi âm...", accept_file=True,
-                     file_type=["png", "jpg", "jpeg"], accept_audio=True)
-
+nhap = st.chat_input("Nhập tin nhắn, đính kèm ảnh hoặc ghi âm...", accept_file="multiple",
+                     file_type=["png", "jpg", "jpeg", "jfif", "webp"], accept_audio=True)
 van_ban, files, audio = "", [], None
 if nhap:
     van_ban = getattr(nhap, "text", "") or ""
@@ -481,7 +479,9 @@ if van_ban or files or audio:
     if van_ban:
         parts.append(types.Part(text=van_ban))
     for f in files:
-        parts.append(types.Part.from_bytes(data=f.getvalue(), mime_type=f.type or "image/jpeg"))
+        duoi = f.name.lower().split(".")[-1]
+        mime = {"png": "image/png", "webp": "image/webp"}.get(duoi, "image/jpeg")
+        parts.append(types.Part.from_bytes(data=f.getvalue(), mime_type=mime))
         ghi_chu.append("📷 ảnh")
     if audio:
         parts.append(types.Part.from_bytes(data=audio.getvalue(), mime_type="audio/wav"))
